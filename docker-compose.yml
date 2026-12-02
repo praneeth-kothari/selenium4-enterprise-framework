@@ -1,0 +1,78 @@
+version: "3.8"
+
+# Cloud-native local farm: a real Selenium Grid 4 (hub + browser nodes).
+# All browsers sit behind ONE endpoint - http://localhost:4444 - and the Grid
+# routes each session to the node that matches the requested browser, exactly
+# like the official Helm chart on Kubernetes.
+#
+#   docker compose up -d          # start the grid
+#   mvn test -P grid              # run the suite against it (any browser)
+#   mvn test -P grid -Dbrowser=firefox
+#   docker compose down -v        # stop
+#
+# Grid UI: http://localhost:4444/ui   VNC: localhost:6900-6902 (vnc password: secret)
+
+x-node: &node
+  shm_size: 2g
+  depends_on:
+    - selenium-hub
+  networks:
+    - grid
+
+services:
+  chrome:
+    <<: *node
+    image: selenium/node-chrome:latest
+    container_name: grid-chrome
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_EVENT_BUS_PUBLISH_PORT: 4442
+      SE_EVENT_BUS_SUBSCRIBE_PORT: 4443
+      SE_NODE_MAX_SESSIONS: 4
+      SE_NODE_SESSION_TIMEOUT: 120
+    ports:
+      - "6900:5900"
+
+  firefox:
+    <<: *node
+    image: selenium/node-firefox:latest
+    container_name: grid-firefox
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_EVENT_BUS_PUBLISH_PORT: 4442
+      SE_EVENT_BUS_SUBSCRIBE_PORT: 4443
+      SE_NODE_MAX_SESSIONS: 4
+      SE_NODE_SESSION_TIMEOUT: 120
+    ports:
+      - "6901:5900"
+
+  edge:
+    <<: *node
+    image: selenium/node-edge:latest
+    container_name: grid-edge
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_EVENT_BUS_PUBLISH_PORT: 4442
+      SE_EVENT_BUS_SUBSCRIBE_PORT: 4443
+      SE_NODE_MAX_SESSIONS: 4
+      SE_NODE_SESSION_TIMEOUT: 120
+    ports:
+      - "6902:5900"
+
+  selenium-hub:
+    image: selenium/hub:latest
+    container_name: selenium-hub
+    environment:
+      SE_NODE_MAX_SESSIONS: 12
+      SE_SESSION_REQUEST_TIMEOUT: 300
+      SE_SESSION_RETRY_INTERVAL: 15
+      SE_ENABLE_TRACING: "false"
+    ports:
+      - "4442:4442"
+      - "4443:4443"
+      - "4444:4444"
+    networks:
+      - grid
+
+networks:
+  grid:

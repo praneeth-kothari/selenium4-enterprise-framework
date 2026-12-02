@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Aggressive parallelism: 8 method-level threads for cloud/grid farms -->
+<suite name="Selenium4-Enterprise-Parallel" parallel="methods" thread-count="8" data-provider-thread-count="8"
+       verbose="1">
+
+  <listeners>
+    <listener class-name="com.enterprise.framework.listener.SuiteListener"/>
+    <listener class-name="com.enterprise.framework.listener.TestListener"/>
+    <listener class-name="com.enterprise.framework.listener.RetryTransformer"/>
+  </listeners>
+
+  <test name="UI-Tests">
+    <packages>
+      <package name="tests.ui"/>
+    </packages>
+  </test>
+
+  <test name="API-Tests">
+    <packages>
+      <package name="tests.api"/>
+    </packages>
+  </test>
+</suite>

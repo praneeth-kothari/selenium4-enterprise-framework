@@ -1,0 +1,45 @@
+# Kubernetes Job that runs the suite against a Selenium Grid service
+# (e.g. deployed via the official chart: helm install grid selenium-grid/selenium-grid).
+#
+#   kubectl apply -f k8s/test-job.yaml
+#   kubectl logs -f job/enterprise-tests
+#
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: enterprise-tests
+  labels:
+    app: selenium4-enterprise
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: selenium4-enterprise
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: runner
+          # Build & push: docker build -t <registry>/selenium4-enterprise:1.0.0 . && docker push ...
+          image: selenium4-enterprise:1.0.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MAVEN_OPTS
+              value: "-Dtarget=grid -Dheadless=true"
+            - name: SE_GRID_URL
+              value: "http://selenium-router:4444"
+            # Cloud credentials are injected from secrets - never baked into images
+            - name: BROWSERSTACK_USERNAME
+              valueFrom:
+                secretKeyRef: { name: cloud-credentials, key: browserstack-username, optional: true }
+            - name: BROWSERSTACK_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: cloud-credentials, key: browserstack-access-key, optional: true }
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "2Gi"

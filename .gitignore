@@ -1,0 +1,17 @@
+target/
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+config/*.properties
+!src/main/resources/config/
+!src/test/resources/config/
+screenshots/
+allure-results/
+allure-report/
+*.log
+.env
+node_modules/
+package-lock.json

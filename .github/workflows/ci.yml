@@ -1,0 +1,101 @@
+name: ci
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Execution target'
+        required: false
+        default: 'local'
+        type: choice
+        options: [ local, grid, browserstack, saucelabs, lambdatest ]
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run API suite (no browser needed)
+        run: mvn -B test -P api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-api
+          path: target/allure-results
+
+  ui-tests-matrix:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [ chrome, firefox ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run UI suite on ${{ matrix.browser }} (parallel, 4 threads)
+        run: mvn -B test -P ui -Dbrowser=${{ matrix.browser }} -Dheadless=true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-ui-${{ matrix.browser }}
+          path: |
+            target/allure-results
+            screenshots/
+
+  grid-tests:
+    # Same suite against a self-hosted Selenium Grid 4 in docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Start Selenium Grid
+        run: docker compose up -d --wait
+      - name: Run suite against the grid
+        run: mvn -B test -P grid -Dheadless=true
+      - name: Collect grid logs on failure
+        if: failure()
+        run: docker compose logs > grid.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grid-evidence
+          path: |
+            target/allure-results
+            grid.log
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  cloud-tests:
+    # Runs only when the RUN_CLOUD_TESTS repository variable is set to true
+    # and cloud credentials are configured as repository secrets.
+    runs-on: ubuntu-latest
+    if: ${{ vars.RUN_CLOUD_TESTS == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run on BrowserStack
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+        run: mvn -B test -P browserstack

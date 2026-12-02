@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.acbharath14</groupId>
+  <artifactId>selenium4-enterprise-framework</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+  <name>Selenium 4 Enterprise Framework</name>
+  <description>Selenium 4 + TestNG enterprise framework - parallel execution, cloud-native (Grid/Docker/K8s + BrowserStack/Sauce/LambdaTest), REST Assured API testing, Allure reporting</description>
+
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+    </license>
+  </licenses>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>21</maven.compiler.release>
+
+    <!-- Latest stable versions verified against Maven Central -->
+    <selenium.version>4.54.0</selenium.version>
+    <testng.version>7.12.0</testng.version>
+    <restassured.version>7.0.0</restassured.version>
+    <allure.version>3.1.1</allure.version>
+    <allure.maven.version>3.1.0</allure.maven.version>
+    <jackson.version>2.23.0</jackson.version>
+    <assertj.version>3.27.7</assertj.version>
+    <datafaker.version>3.0.0</datafaker.version>
+    <slf4j.version>2.0.20</slf4j.version>
+    <!-- Surefire 3.6.x moved TestNG onto the JUnit Platform and dropped
+         suiteXmlFiles; 3.5.3 is the newest line that runs classic TestNG
+         suite XML files (the enterprise TestNG execution model). -->
+    <surefire.version>3.5.3</surefire.version>
+    <compiler.plugin.version>3.14.1</compiler.plugin.version>
+
+    <!-- Execution controls (overridable: mvn test -Dtarget=grid -Dbrowser=firefox ...) -->
+    <suiteXml>testng.xml</suiteXml>
+    <browser>chrome</browser>
+    <headless>true</headless>
+    <target>local</target>
+    <env>qa</env>
+    <thread.count>4</thread.count>
+  </properties>
+
+  <dependencies>
+    <!-- Framework core (compile scope) -->
+    <dependency>
+      <groupId>org.seleniumhq.selenium</groupId>
+      <artifactId>selenium-java</artifactId>
+      <version>${selenium.version}</version>
+    </dependency>
+    <!-- Drivers are resolved by Selenium Manager (built into Selenium 4) -->
+    <dependency>
+      <groupId>org.testng</groupId>
+      <artifactId>testng</artifactId>
+      <version>${testng.version}</version>
+    </dependency>
+
+    <!-- REST Assured for API testing -->
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>rest-assured</artifactId>
+      <version>${restassured.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-path</artifactId>
+      <version>${restassured.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>${restassured.version}</version>
+    </dependency>
+
+    <!-- Allure reporting (results written to target/allure-results) -->
+    <dependency>
+      <groupId>io.qameta.allure</groupId>
+      <artifactId>allure-testng</artifactId>
+      <version>${allure.version}</version>
+    </dependency>
+
+    <!-- Jackson for JSON test data / API payloads -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
+    </dependency>
+
+    <!-- Fluent assertions -->
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+    </dependency>
+
+    <!-- Synthetic test data generator -->
+    <dependency>
+      <groupId>net.datafaker</groupId>
+      <artifactId>datafaker</artifactId>
+      <version>${datafaker.version}</version>
+    </dependency>
+
+    <!-- Logging -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-simple</artifactId>
+      <version>${slf4j.version}</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+      </testResource>
+      <testResource>
+        <directory>src/main/resources</directory>
+      </testResource>
+    </testResources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>${compiler.plugin.version}</version>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>${surefire.version}</version>
+        <configuration>
+          <suiteXmlFiles>
+            <suiteXmlFile>src/test/resources/${suiteXml}</suiteXmlFile>
+          </suiteXmlFiles>
+          <systemPropertyVariables>
+            <browser>${browser}</browser>
+            <headless>${headless}</headless>
+            <target>${target}</target>
+            <env>${env}</env>
+            <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+          </systemPropertyVariables>
+          <argLine>-Xmx1024m</argLine>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>io.qameta.allure</groupId>
+        <artifactId>allure-maven</artifactId>
+        <version>${allure.maven.version}</version>
+        <configuration>
+          <resultsDirectory>${project.build.directory}/allure-results</resultsDirectory>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- Local execution (default) -->
+    <profile>
+      <id>local</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
+      <properties>
+        <target>local</target>
+        <suiteXml>testng.xml</suiteXml>
+      </properties>
+    </profile>
+
+    <!-- Parallel: method level with higher thread count -->
+    <profile>
+      <id>parallel</id>
+      <properties>
+        <suiteXml>testng-parallel.xml</suiteXml>
+      </properties>
+    </profile>
+
+    <!-- API-only run -->
+    <profile>
+      <id>api</id>
+      <properties>
+        <suiteXml>testng-api.xml</suiteXml>
+      </properties>
+    </profile>
+
+    <!-- UI-only run -->
+    <profile>
+      <id>ui</id>
+      <properties>
+        <suiteXml>testng-ui.xml</suiteXml>
+      </properties>
+    </profile>
+
+    <!-- Selenium Grid / Docker -->
+    <profile>
+      <id>grid</id>
+      <properties>
+        <target>grid</target>
+      </properties>
+    </profile>
+
+    <!-- Cloud providers - credentials come from environment variables -->
+    <profile>
+      <id>browserstack</id>
+      <properties>
+        <target>browserstack</target>
+      </properties>
+    </profile>
+    <profile>
+      <id>saucelabs</id>
+      <properties>
+        <target>saucelabs</target>
+      </properties>
+    </profile>
+    <profile>
+      <id>lambdatest</id>
+      <properties>
+        <target>lambdatest</target>
+      </properties>
+    </profile>
+  </profiles>
+</project>
+
+

@@ -1,0 +1,34 @@
+{
+  "name": "selenium4-enterprise-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "npm task-runner facade over Maven - Playwright-style DX for a Java/Selenium suite (no Node dependencies; requires JDK 21+ and Maven)",
+  "scripts": {
+    "help": "echo Available: npm run test | test:ui | test:api | test:parallel | test:grid | test:browserstack | test:saucelabs | test:lambdatest | grid:up | grid:down | report | report:generate | clean | docker:build",
+
+    "test": "mvn -B test",
+    "test:ui": "mvn -B test -P ui",
+    "test:api": "mvn -B test -P api",
+    "test:parallel": "mvn -B test -P parallel",
+    "test:headed": "mvn -B test -P ui -Dheadless=false",
+    "test:firefox": "mvn -B test -P ui -Dbrowser=firefox",
+    "test:edge": "mvn -B test -P ui -Dbrowser=edge",
+
+    "grid:up": "docker compose up -d --wait",
+    "grid:down": "docker compose down -v",
+    "test:grid": "docker compose up -d --wait && mvn -B test -P grid && docker compose down -v",
+    "test:grid:firefox": "docker compose up -d --wait && mvn -B test -P grid -Dbrowser=firefox && docker compose down -v",
+	"test:grid:chrome": "docker compose up -d --wait && mvn -B test -P grid -Dbrowser=chrome && docker compose down -v",
+	"test:grid:edge": "docker compose up -d --wait && mvn -B test -P grid -Dbrowser=edge && docker compose down -v",
+
+    "test:browserstack": "mvn -B test -P browserstack",
+    "test:saucelabs": "mvn -B test -P saucelabs",
+    "test:lambdatest": "mvn -B test -P lambdatest",
+
+    "report": "mvn allure:serve",
+    "report:generate": "mvn allure:report",
+
+    "docker:build": "docker build -t selenium4-enterprise:1.0.0 .",
+    "clean": "mvn -B clean"
+  }
+}

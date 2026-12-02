@@ -1,0 +1,27 @@
+{
+  "standard": {
+    "description": "Normal user - full access",
+    "password": "secret_sauce",
+    "username": "standard_user"
+  },
+  "lockedOut": {
+    "description": "Blocked user - sees the locked-out message",
+    "password": "secret_sauce",
+    "username": "locked_out_user"
+  },
+  "problem": {
+    "description": "Sees broken product images on the products page",
+    "password": "secret_sauce",
+    "username": "problem_user"
+  },
+  "performanceGlitch": {
+    "description": "Slow login, then normal access",
+    "password": "secret_sauce",
+    "username": "performance_glitch_user"
+  },
+  "invalid": {
+    "description": "Rejected with an error message",
+    "password": "wrong_password",
+    "username": "not_a_user"
+  }
+}
