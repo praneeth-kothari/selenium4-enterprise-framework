@@ -348,7 +348,9 @@ retry, screenshots, circuit breaker and Allure behavior as Maven runs.
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` - API suite, UI matrix (chrome/firefox), a
+- .github/workflows/ci.yml - API suite (the workflow starts the failure-injection + OAuth
+  stub, so the token-concurrency and 401-storm proofs run in CI too), UI matrix
+  (chrome/firefox), a
   self-hosted Grid 4 job via docker compose, opt-in cloud jobs
 - `Jenkinsfile` - declarative pipeline with a browser matrix and Allure
 

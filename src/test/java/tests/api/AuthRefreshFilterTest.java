@@ -51,12 +51,7 @@ public class AuthRefreshFilterTest {
 
     @BeforeClass(alwaysRun = true)
     public void requireStub() {
-        try {
-            RestAssured.given().when().get(STUB + "/stub/health").then().statusCode(200);
-        } catch (RuntimeException e) {
-            throw new org.testng.SkipException(
-                    "OAuth stub not running - start it: python scripts/stub-server.py");
-        }
+        StubGuard.requireStub(STUB);
         TokenManager.invalidateAll();   // local cache only - counters stay intact so
     }                                   // parallel test classes never pollute each other
 

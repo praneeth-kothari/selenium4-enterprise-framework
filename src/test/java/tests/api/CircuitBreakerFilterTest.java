@@ -48,12 +48,7 @@ public class CircuitBreakerFilterTest {
 
     @BeforeClass(alwaysRun = true)
     public void requireStubAndCleanBreaker() {
-        try {
-            RestAssured.given().when().get(STUB + "/stub/health").then().statusCode(200);
-        } catch (RuntimeException e) {
-            throw new org.testng.SkipException(
-                    "Stub not running - start it: python scripts/stub-server.py");
-        }
+        StubGuard.requireStub(STUB);
         threshold = ConfigManager.getInt("api.failfast.threshold", 5);
         CircuitBreaker.reset();
     }

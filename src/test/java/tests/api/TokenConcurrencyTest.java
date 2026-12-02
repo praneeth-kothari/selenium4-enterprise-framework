@@ -59,13 +59,7 @@ public class TokenConcurrencyTest {
 
     @BeforeClass(alwaysRun = true)
     public void requireStub() {
-        try {
-            RestAssured.given().when().get(STUB + "/stub/health").then().statusCode(200);
-        } catch (RuntimeException e) {
-            throw new org.testng.SkipException(
-                    "OAuth stub not running - start it to verify token concurrency: "
-                            + "STUB_TOKEN_TTL=2 python scripts/stub-server.py");
-        }
+        StubGuard.requireStub(STUB);
         TokenManager.invalidateAll();
         RestAssured.given().when().get(STUB + "/stub/reset").then().statusCode(200);
     }

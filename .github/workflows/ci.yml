@@ -23,7 +23,17 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Run API suite (no browser needed)
+      - name: Start failure-injection + OAuth stub
+        env:
+          STUB_TOKEN_TTL: '2'
+        run: |
+          nohup python3 scripts/stub-server.py > stub.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -sf http://127.0.0.1:8765/stub/health > /dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8765/stub/health > /dev/null
+      - name: Run API suite (browser-free; stub-backed proofs included)
         run: mvn -B test -P api
       - uses: actions/upload-artifact@v4
         if: always()
