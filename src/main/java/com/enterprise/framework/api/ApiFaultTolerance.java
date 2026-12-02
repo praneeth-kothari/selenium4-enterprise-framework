@@ -4,8 +4,6 @@ import java.net.ConnectException;
 import java.net.UnknownHostException;
 import java.net.SocketTimeoutException;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.net.ssl.SSLException;
 
@@ -50,16 +48,12 @@ public final class ApiFaultTolerance {
 
     private static final Set<String> IDEMPOTENT_VERBS = Set.of("GET", "HEAD", "PUT", "DELETE", "OPTIONS");
 
-    private static final AtomicInteger CONSECUTIVE_INFRA_FAILURES = new AtomicInteger();
-    private static final AtomicBoolean CIRCUIT_OPEN = new AtomicBoolean(false);
-
     private ApiFaultTolerance() {
     }
 
     /** Resets the environment-health circuit breaker; called once per suite. */
     public static void resetHealth() {
-        CONSECUTIVE_INFRA_FAILURES.set(0);
-        CIRCUIT_OPEN.set(false);
+        CircuitBreaker.reset();
     }
 
     /** Executes one API call under the full fault-tolerance policy. */
@@ -67,11 +61,9 @@ public final class ApiFaultTolerance {
         if (!ConfigManager.getBoolean("api.resilience.enabled", true)) {
             return request.when().request(method, path);
         }
-        if (CIRCUIT_OPEN.get()) {
-            throw new SkipException("Environment marked unhealthy (circuit open) after "
-                    + ConfigManager.getInt("api.failfast.threshold", 5)
-                    + " consecutive infrastructure failures - skipping " + method + " " + path
-                    + ". Fix the environment and rerun the suite.");
+        if (CircuitBreaker.isOpen()) {
+            throw new SkipException(CircuitBreaker.getTripReason()
+                    + " - skipping " + method + " " + path);
         }
 
         Response response = executeWithConnectRetries(request, method, path);
@@ -97,12 +89,14 @@ public final class ApiFaultTolerance {
                 // REST Assured sneaky-throws checked exceptions (UnknownHostException,
                 // SSLException extend IOException), so catching Exception is required
                 if (findCause(e, UnknownHostException.class) != null) {
-                    registerInfraFailure();
+                    CircuitBreaker.recordInfraFailure(
+                            "UnknownHostException on " + method + " " + path);
                     throw new SkipException("Cannot resolve the API host while calling " + method + " " + path
                             + " - check VPN/DNS or the base.url.api configuration (" + rootMessage(e) + ")");
                 }
                 if (findCause(e, SSLException.class) != null) {
-                    registerInfraFailure();
+                    CircuitBreaker.recordInfraFailure(
+                            "TLS handshake failure on " + method + " " + path);
                     throw new SkipException("TLS handshake failed on " + method + " " + path
                             + " - internal environments often use self-signed certificates; "
                             + "set api.tls.trust.all=true for non-prod environments (" + rootMessage(e) + ")");
@@ -124,7 +118,8 @@ public final class ApiFaultTolerance {
                 }
             }
         }
-        registerInfraFailure();
+        registerInfraFailure("Service unreachable on " + method + " " + path
+                + ": " + rootMessage(last));
         throw new SkipException("Service unreachable after " + (maxRetries + 1)
                 + " attempts on " + method + " " + path + " (" + rootMessage(last) + ")");
     }
@@ -180,7 +175,7 @@ public final class ApiFaultTolerance {
                 return response;
             }
         }
-        registerInfraFailure();
+        registerInfraFailure("HTTP 429 quota exhausted on " + method + " " + path);
         AllureManager.attachJson(method + " " + path + " - rate limited", safeBody(response));
         throw new SkipException(String.format(
                 "External API quota exhausted (HTTP 429 on %s %s): x-ratelimit-remaining=%s, "
@@ -212,7 +207,7 @@ public final class ApiFaultTolerance {
 
         int status = response.getStatusCode();
         if (status >= 502 && status <= 504) {
-            registerInfraFailure();
+            registerInfraFailure("HTTP " + status + " gateway error on " + method + " " + path);
             AllureManager.attachJson("gateway-error " + method + " " + path, safeBody(response));
             throw new SkipException(String.format(
                     "Upstream unavailable (HTTP %d on %s %s)%s - infrastructure or maintenance, "
@@ -227,21 +222,18 @@ public final class ApiFaultTolerance {
     /* Health tracking (circuit breaker)                                   */
     /* ------------------------------------------------------------------ */
 
-    private static void registerInfraFailure() {
-        int failures = CONSECUTIVE_INFRA_FAILURES.incrementAndGet();
-        int threshold = ConfigManager.getInt("api.failfast.threshold", 5);
-        if (ConfigManager.getBoolean("api.failfast.enabled", true)
-                && failures >= threshold
-                && CIRCUIT_OPEN.compareAndSet(false, true)) {
-            LOG.error("CIRCUIT OPEN: {} consecutive infrastructure failures - remaining API "
-                    + "tests will be skipped until the environment recovers", failures);
-        }
+    /** Public hook for auth infrastructure (e.g. TokenManager) to feed the
+     * circuit breaker when the OAuth token endpoint repeatedly fails. */
+    public static void noteInfraFailure(String reason) {
+        CircuitBreaker.recordInfraFailure(reason);
+    }
+
+    private static void registerInfraFailure(String reason) {
+        CircuitBreaker.recordInfraFailure(reason);
     }
 
     private static void markHealthy() {
-        if (CONSECUTIVE_INFRA_FAILURES.get() != 0) {
-            CONSECUTIVE_INFRA_FAILURES.set(0);
-        }
+        CircuitBreaker.recordSuccess();
     }
 
     /* ------------------------------------------------------------------ */

@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.enterprise.framework.api.CircuitBreaker;
 import com.enterprise.framework.config.ConfigManager;
 
 import org.openqa.selenium.Capabilities;
@@ -68,6 +69,7 @@ public final class DriverFactory {
                 }
             }
         }
+        CircuitBreaker.recordInfraFailure(lastFailure.toString());
         throw lastFailure;
     }
 

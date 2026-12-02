@@ -7,6 +7,7 @@
   <listeners>
     <listener class-name="com.enterprise.framework.listener.SuiteListener"/>
     <listener class-name="com.enterprise.framework.listener.TestListener"/>
+    <listener class-name="com.enterprise.framework.listener.CircuitBreakerListener"/>
     <listener class-name="com.enterprise.framework.listener.RetryTransformer"/>
   </listeners>
 

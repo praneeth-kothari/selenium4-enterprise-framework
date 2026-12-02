@@ -60,9 +60,19 @@ public final class ApiClient {
         if (apiKey != null && !apiKey.isBlank()) {
             builder.addHeader("x-api-key", apiKey);
         }
-        String bearer = ConfigManager.get("api.bearer.token");
-        if (bearer != null && !bearer.isBlank()) {
-            builder.addHeader("Authorization", "Bearer " + bearer);
+
+        // Managed OAuth2 wins over the static bearer token when configured:
+        // one token fetch per role per validity window across ALL threads
+        String tokenUrl = ConfigManager.get("oauth.token.url");
+        if (tokenUrl != null && !tokenUrl.isBlank()) {
+            builder.addHeader("Authorization",
+                    "Bearer " + com.enterprise.framework.api.auth.TokenManager
+                            .getToken(com.enterprise.framework.api.auth.TokenCredentials.fromConfig()));
+        } else {
+            String bearer = ConfigManager.get("api.bearer.token");
+            if (bearer != null && !bearer.isBlank()) {
+                builder.addHeader("Authorization", "Bearer " + bearer);
+            }
         }
         return builder.build();
     }
@@ -146,6 +156,12 @@ public final class ApiClient {
         }
         if (body != null) {
             request.body(body);
+        }
+        // Managed OAuth: self-healing 401 retry (compare-and-swap refresh)
+        String tokenUrl = ConfigManager.get("oauth.token.url");
+        if (tokenUrl != null && !tokenUrl.isBlank()) {
+            request.filter(com.enterprise.framework.api.auth.AuthRefreshFilter
+                    .forCredentials(com.enterprise.framework.api.auth.TokenCredentials::fromConfig));
         }
         return ApiFaultTolerance.execute(request, method, path);
     }

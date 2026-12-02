@@ -40,8 +40,22 @@ public final class ConfigManager {
 
     private static volatile Properties merged;
     private static final ConcurrentHashMap<String, String> CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, String> RUNTIME_OVERRIDES = new ConcurrentHashMap<>();
 
     private ConfigManager() {
+    }
+
+    /** Runtime override - wins over every layer (tests, dynamic configuration).
+     * Takes effect immediately, even if the key was already resolved. */
+    public static void setOverride(String key, String value) {
+        RUNTIME_OVERRIDES.put(key, value);
+        CACHE.put(key, value);
+    }
+
+    /** Removes a runtime override; the next read re-resolves from the layers. */
+    public static void clearOverride(String key) {
+        RUNTIME_OVERRIDES.remove(key);
+        CACHE.remove(key);
     }
 
     /* ------------------------------------------------------------------ */
@@ -172,6 +186,10 @@ public final class ConfigManager {
     }
 
     private static String resolveUncached(String key) {
+        String override = RUNTIME_OVERRIDES.get(key);
+        if (override != null) {
+            return expand(override);
+        }
         String sysProp = System.getProperty(key);
         if (sysProp != null && !sysProp.isBlank()) {
             return expand(sysProp);

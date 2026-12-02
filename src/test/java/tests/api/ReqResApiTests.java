@@ -3,6 +3,7 @@ package tests.api;
 import java.util.Map;
 
 import com.enterprise.framework.api.ApiClient;
+import com.enterprise.framework.listener.CircuitBreakerListener;
 import com.enterprise.framework.listener.RetryTransformer;
 import com.enterprise.framework.listener.SuiteListener;
 import com.enterprise.framework.listener.TestListener;
@@ -31,7 +32,7 @@ import static org.hamcrest.Matchers.notNullValue;
  */
 @Epic("API")
 @Feature("ReqRes user API")
-@Listeners({SuiteListener.class, TestListener.class, RetryTransformer.class})
+@Listeners({SuiteListener.class, TestListener.class, CircuitBreakerListener.class, RetryTransformer.class})
 public class ReqResApiTests {
 
     @Test(description = "GET a single user returns the expected identity fields")
